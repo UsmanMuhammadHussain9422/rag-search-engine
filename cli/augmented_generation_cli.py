@@ -17,15 +17,17 @@ def main() -> None:
     rag_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
     rag_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
 
-    rag_summarize_parser = subparsers.add_parser(
+    summarize_parser = subparsers.add_parser(
         "summarize", help="Perform RAG (search + generate answer + summarize for user.)"
     )
-    rag_summarize_parser.add_argument("query", type=str, help="Search query for RAG")
-    rag_summarize_parser.add_argument("--k", type=float, default=DEFAULT_K, help="Constant to controls how much more weight we give to higher-ranked results vs. lower-ranked ones")
-    rag_summarize_parser.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT, help="Limit for the search results")
-    rag_summarize_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Enhances the user query.")
-    rag_summarize_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
-    rag_summarize_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
+    summarize_parser.add_argument("query", type=str, help="Search query for RAG")
+    summarize_parser.add_argument("--k", type=float, default=DEFAULT_K, help="Constant to controls how much more weight we give to higher-ranked results vs. lower-ranked ones")
+    summarize_parser.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT, help="Limit for the search results")
+    summarize_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Enhances the user query.")
+    summarize_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
+    summarize_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
+
+
 
     args = parser.parse_args()
 
