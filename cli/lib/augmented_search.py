@@ -2,7 +2,7 @@ from typing import Literal
 
 from lib.reranker import RerankedSearchResult
 from lib.search_utils import DEFAULT_K, DEFAULT_SEARCH_LIMIT, RESET, SearchResult, set_color
-from .hybrid_search import rrf_search_command
+from .hybrid_search import HybridSearch, rrf_search_command
 
 from llm.openrouter import openrouter
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionUserMessageParam
@@ -123,3 +123,51 @@ def rag_command(
         rag_response += response.choices[0].message.content
 
     return f"{rrf_search_results_text}\n{rag_response}"
+
+def citations_command(query: str,
+    *,
+    k: int = DEFAULT_K,
+    limit: int = DEFAULT_SEARCH_LIMIT,
+    enhance_type: Literal["spell", "rewrite", "expand"] | None = None,
+    rerank_method: Literal["individual", "batch", "cross_encoder"] | None = None,
+    verbose: bool = False) -> str:
+    results = rrf_search_command(query, k=k, limit=limit, enhance_type=enhance_type, rerank_method=rerank_method, verbose=verbose)["results"]
+
+    context = ""
+    rrf_search_results_text = "Search Results:\n"
+
+    for id, result in enumerate(results, start=1):
+        context += f"[{id}]: {result['title']}; {result['document']}\n\n"
+        rrf_search_results_text += f"[{id}] {result.get('title', '')}\n"
+
+    prompt = f"""Answer the query below and give information based on the provided documents.
+
+    The answer should be tailored to users of Webflyx, a movie streaming service.
+    If not enough information is available to provide a good answer, say so, but give the best answer possible while citing the sources available.
+
+    Query: {query}
+
+    Documents:
+    {context}
+
+    Instructions:
+    - Provide a comprehensive answer that addresses the query
+    - Cite sources in the format [1], [2], etc. when referencing information
+    - If sources disagree, mention the different viewpoints
+    - If the answer isn't in the provided documents, say "I don't have enough information"
+    - Be direct and informative
+
+    Answer:"""
+
+    citations_rag_response = "RAG Response:\n"
+
+    llm = openrouter()
+    prompts:list[ChatCompletionMessageParam] = []
+    prompts.append(
+        ChatCompletionUserMessageParam(content= prompt, role="user")
+    )
+    response = llm.trigger_prompt(prompts=prompts)
+    if response and response.choices and response.choices[0] and response.choices[0].message and response.choices[0].message.content:
+        citations_rag_response += response.choices[0].message.content
+
+    return f"{rrf_search_results_text}\n{citations_rag_response}"

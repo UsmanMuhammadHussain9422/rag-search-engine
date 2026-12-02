@@ -1,6 +1,6 @@
 import argparse
 from lib.search_utils import DEFAULT_K, DEFAULT_SEARCH_LIMIT
-from lib.augmented_search import rag_command, summarize_command
+from lib.augmented_search import rag_command, summarize_command, citations_command
 
 
 def main() -> None:
@@ -27,7 +27,13 @@ def main() -> None:
     summarize_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
     summarize_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
 
-
+    citations_parser = subparsers.add_parser("citations", help="Generates Citations for the results summarized by an llm.")
+    citations_parser.add_argument("query", type=str, help="Search query")
+    citations_parser.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT, help="Limit for the search results")
+    citations_parser.add_argument("--k", type=float, default=DEFAULT_K, help="Constant to controls how much more weight we give to higher-ranked results vs. lower-ranked ones")
+    citations_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Enhances the user query.")
+    citations_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
+    citations_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
 
     args = parser.parse_args()
 
@@ -37,6 +43,9 @@ def main() -> None:
             print(response_text)
         case "summarize":
             response_text = summarize_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
+            print(response_text)
+        case "citations":
+            response_text = citations_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
             print(response_text)
         case _:
             parser.print_help()
