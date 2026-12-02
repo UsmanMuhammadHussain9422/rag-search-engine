@@ -1,6 +1,6 @@
 import argparse
 from lib.search_utils import DEFAULT_K, DEFAULT_SEARCH_LIMIT
-from lib.augmented_search import augmented_search_command
+from lib.augmented_search import rag_command, summarize_command
 
 
 def main() -> None:
@@ -17,11 +17,24 @@ def main() -> None:
     rag_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
     rag_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
 
+    rag_summarize_parser = subparsers.add_parser(
+        "summarize", help="Perform RAG (search + generate answer + summarize for user.)"
+    )
+    rag_summarize_parser.add_argument("query", type=str, help="Search query for RAG")
+    rag_summarize_parser.add_argument("--k", type=float, default=DEFAULT_K, help="Constant to controls how much more weight we give to higher-ranked results vs. lower-ranked ones")
+    rag_summarize_parser.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT, help="Limit for the search results")
+    rag_summarize_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Enhances the user query.")
+    rag_summarize_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
+    rag_summarize_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
+
     args = parser.parse_args()
 
     match args.command:
         case "rag":
-            response_text = augmented_search_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
+            response_text = rag_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
+            print(response_text)
+        case "summarize":
+            response_text = summarize_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
             print(response_text)
         case _:
             parser.print_help()
