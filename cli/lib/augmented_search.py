@@ -171,3 +171,47 @@ def citations_command(query: str,
         citations_rag_response += response.choices[0].message.content
 
     return f"{rrf_search_results_text}\n{citations_rag_response}"
+
+def question_answer_command(question: str,
+    *,
+    k: int = DEFAULT_K,
+    limit: int = DEFAULT_SEARCH_LIMIT,
+    enhance_type: Literal["spell", "rewrite", "expand"] | None = None,
+    rerank_method: Literal["individual", "batch", "cross_encoder"] | None = None,
+    verbose: bool = False) -> str:
+    results = rrf_search_command(question, k=k, limit=limit, enhance_type=enhance_type, rerank_method=rerank_method, verbose=verbose)["results"]
+    
+    context = ""
+    rrf_search_results_text = "Search Results:\n"
+
+    for priority, result in enumerate(results, start=1):
+        context += f"[{id}]: {result['title']}; {result['document']}\n\n"
+        rrf_search_results_text += f"{priority} {result.get('title', '')}\n"
+
+    prompt = f"""Answer the user's question based on the provided movies that are available on Webflyx, a streaming service.
+
+    Question: {question}
+
+    Documents:
+    {context}
+
+    Instructions:
+    - Answer questions directly and concisely
+    - Be casual and conversational
+    - Don't be cringe or hype-y
+    - Talk like a normal person would in a chat conversation
+
+    Answer:"""
+
+    answer = "RAG Response:\n"
+
+    llm = openrouter()
+    prompts:list[ChatCompletionMessageParam] = []
+    prompts.append(
+        ChatCompletionUserMessageParam(content= prompt, role="user")
+    )
+    response = llm.trigger_prompt(prompts=prompts)
+    if response and response.choices and response.choices[0] and response.choices[0].message and response.choices[0].message.content:
+        answer += response.choices[0].message.content
+
+    return f"{rrf_search_results_text}\n{answer}"

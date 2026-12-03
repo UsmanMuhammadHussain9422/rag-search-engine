@@ -1,6 +1,6 @@
 import argparse
 from lib.search_utils import DEFAULT_K, DEFAULT_SEARCH_LIMIT
-from lib.augmented_search import rag_command, summarize_command, citations_command
+from lib.augmented_search import rag_command, summarize_command, citations_command, question_answer_command
 
 
 def main() -> None:
@@ -35,6 +35,14 @@ def main() -> None:
     citations_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
     citations_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
 
+    question_parser = subparsers.add_parser("question", help="Answers questions using an llm.")
+    question_parser.add_argument("question", type=str, help="Questions")
+    question_parser.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT, help="Limit for the search results")
+    question_parser.add_argument("--k", type=float, default=DEFAULT_K, help="Constant to controls how much more weight we give to higher-ranked results vs. lower-ranked ones")
+    question_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Enhances the user query.")
+    question_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="Re-ranking method")
+    question_parser.add_argument("--verbose", action="store_true", help="Prints out results on the console")
+
     args = parser.parse_args()
 
     match args.command:
@@ -46,6 +54,9 @@ def main() -> None:
             print(response_text)
         case "citations":
             response_text = citations_command(args.query, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
+            print(response_text)
+        case "question":
+            response_text = question_answer_command(args.question, k=args.k, limit=args.limit, enhance_type=args.enhance, rerank_method=args.rerank_method, verbose=args.verbose)
             print(response_text)
         case _:
             parser.print_help()
